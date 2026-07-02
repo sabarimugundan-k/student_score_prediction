@@ -5,30 +5,34 @@ import numpy as np
 from sklearn.preprocessing import PolynomialFeatures
 from sklearn.linear_model import LinearRegression
 
-# -------------------------
+# ---------------------------------------------------
 # Page Configuration
-# -------------------------
+# ---------------------------------------------------
+
 st.set_page_config(
     page_title="Student Performance Prediction",
     page_icon="🎓",
     layout="centered"
 )
 
-st.title("🎓 Student Performance Prediction")
-st.write("### Polynomial Regression (Degree = 2)")
+st.title("🎓 Student Performance Prediction System")
+st.write("Polynomial Regression Based Student Score Prediction")
 
-# -------------------------
+st.divider()
+
+# ---------------------------------------------------
 # Load Dataset
-# -------------------------
+# ---------------------------------------------------
+
 df = pd.read_csv("student_polynomial_regression.csv")
 
-# Features and Target
-X = df.drop("final_exam_score", axis=1)
+X = df.drop(columns=["student_id", "final_exam_score"])
 y = df["final_exam_score"]
 
-# -------------------------
-# Train Model
-# -------------------------
+# ---------------------------------------------------
+# Polynomial Regression Model
+# ---------------------------------------------------
+
 poly = PolynomialFeatures(degree=2)
 
 X_poly = poly.fit_transform(X)
@@ -36,22 +40,16 @@ X_poly = poly.fit_transform(X)
 model = LinearRegression()
 model.fit(X_poly, y)
 
-st.success("✅ Model Trained Successfully")
-
-st.markdown("---")
+# ---------------------------------------------------
+# Inputs
+# ---------------------------------------------------
 
 st.subheader("Enter Student Details")
-
-student_id = st.number_input(
-    "Student ID",
-    min_value=1,
-    value=1
-)
 
 study_hours = st.slider(
     "Study Hours Per Week",
     0,
-    25,
+    20,
     10
 )
 
@@ -73,73 +71,152 @@ previous_score = st.slider(
     "Previous Exam Score",
     0,
     100,
-    70
+    75
 )
 
-# -------------------------
+st.divider()
+
+# ---------------------------------------------------
 # Prediction
-# -------------------------
+# ---------------------------------------------------
 
-if st.button("Predict Final Exam Score"):
+if st.button("Predict Student Performance"):
 
-    # Model Prediction
+    # ----------------------------
+    # ML Prediction
+    # ----------------------------
+
     input_df = pd.DataFrame({
-        "student_id":[student_id],
+
         "study_hours_per_week":[study_hours],
         "attendance_percentage":[attendance],
         "assignments_completed":[assignments],
         "previous_exam_score":[previous_score]
+
     })
 
     input_poly = poly.transform(input_df)
 
-    ml_score = model.predict(input_poly)[0]
+    ml_prediction = model.predict(input_poly)[0]
 
-    # ------------------------------------------
-    # Performance-Based Score Calculation
-    # ------------------------------------------
+    # -------------------------------------------------
+    # Performance Based Score Calculation
+    # -------------------------------------------------
 
-    study_score = (study_hours / 25) * 30          # 30 Marks
-    attendance_score = (attendance / 100) * 25     # 25 Marks
-    assignment_score = (assignments / 10) * 15     # 15 Marks
-    previous_score_weight = (previous_score / 100) * 30   # 30 Marks
+    study_marks = (study_hours/20)*30
+
+    attendance_marks = (attendance/100)*25
+
+    assignment_marks = (assignments/10)*20
+
+    previous_marks = (previous_score/100)*25
 
     calculated_score = (
-        study_score
-        + attendance_score
-        + assignment_score
-        + previous_score_weight
+
+        study_marks +
+        attendance_marks +
+        assignment_marks +
+        previous_marks
+
     )
 
-    # Combine ML + Calculated Score
-    prediction = (0.30 * ml_score) + (0.70 * calculated_score)
+    # -------------------------------------------------
+    # Combine ML + Performance Score
+    # -------------------------------------------------
 
-    prediction = round(max(0, min(100, prediction)),2)
+    final_score = (
 
-    st.markdown("---")
+        (0.30 * ml_prediction) +
+        (0.70 * calculated_score)
 
-    st.metric(
-        "Predicted Final Exam Score",
-        f"{prediction}/100"
     )
 
-    st.progress(int(prediction))
+    final_score = max(0,min(100,final_score))
 
-    if prediction >= 90:
-        st.success("🌟 Excellent Performance")
-        st.balloons()
+    final_score = round(final_score,2)
 
-    elif prediction >= 80:
-        st.success("😊 Very Good Performance")
+    # -------------------------------------------------
+    # Output
+    # -------------------------------------------------
 
-    elif prediction >= 70:
-        st.info("👍 Good Performance")
+    st.success(f"### 📘 Predicted Final Score : {final_score}/100")
 
-    elif prediction >= 60:
-        st.warning("🙂 Average Performance")
+    st.progress(int(final_score))
 
-    elif prediction >= 50:
-        st.warning("⚠ Needs More Practice")
+    # -------------------------------------------------
+    # Grade
+    # -------------------------------------------------
+
+    if final_score>=90:
+
+        grade="A+"
+        performance="🌟 Outstanding"
+
+    elif final_score>=80:
+
+        grade="A"
+        performance="😊 Excellent"
+
+    elif final_score>=70:
+
+        grade="B+"
+        performance="👍 Very Good"
+
+    elif final_score>=60:
+
+        grade="B"
+        performance="🙂 Good"
+
+    elif final_score>=50:
+
+        grade="C"
+        performance="⚠ Average"
 
     else:
-        st.error("❌ Poor Performance")
+
+        grade="F"
+        performance="❌ Needs Improvement"
+
+    st.info(f"### Grade : {grade}")
+
+    st.success(performance)
+
+    # -------------------------------------------------
+    # Suggestions
+    # -------------------------------------------------
+
+    st.subheader("📚 Suggestions")
+
+    if study_hours<10:
+
+        st.write("✔ Increase study hours to at least 12-15 hours/week.")
+
+    if attendance<85:
+
+        st.write("✔ Improve attendance above 90%.")
+
+    if assignments<8:
+
+        st.write("✔ Complete all assignments.")
+
+    if previous_score<70:
+
+        st.write("✔ Revise previous topics before exams.")
+
+    if final_score>=90:
+
+        st.write("🏆 Keep up the excellent work!")
+
+# ---------------------------------------------------
+# Dataset
+# ---------------------------------------------------
+
+st.divider()
+
+if st.checkbox("Show Dataset"):
+
+    st.dataframe(df)
+
+if st.checkbox("Dataset Statistics"):
+
+    st.write(df.describe())
